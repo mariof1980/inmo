@@ -43,6 +43,10 @@
 - [x] Verificación E2E en **Modo Simulación**: importación multi-hoja `.xlsx`, emisión Factura A (RI) y Factura C (Monotributo), generación PDF + QR vectorial, descarga `.zip`, y plantillas `.xlsx` descargables.
 - [x] Pruebas **Anti-IDOR y RBAC** en vivo entre 2 empresas (`Oteo` y empresa de prueba `DYA Test`, luego limpiada): bloqueo verificado de PDFs, lotes, clientes, cambio de empresa y rutas admin entre tenants y roles.
 - [x] Repositorio GitHub `mariof1980/inmo` inicializado con `main` (producción) y `dev` (desarrollo) + `docs/CONTEXTO.md`.
+- [x] Fix en `dev` (`views/layout.php`): cache-busting automático (`?v=filemtime`) para `app.css`/`app.js` (evita caché de 7 días de Hostinger CDN) + botón `Ir` de respaldo junto al selector de empresa activa en la barra lateral (pendiente de subir a producción al mergear `dev` → `main`).
+- [x] Fix en `dev` (`src/Services/ArcaClient.php`, `src/Controllers/ClientsController.php`): Padrón A5 (`personaServiceA5`) cambiado a `SOAP_1_1` (requerido por su WSDL), lectura de `errorConstancia` y manejo seguro de `SoapFault` vacíos para evitar alertas vacías en `/clientes` (pendiente de subir a Hostinger).
+- [x] Mejora UX en `dev` (`views/settings/index.php`, `src/Controllers/SettingsController.php`): bloque **Estado y Pruebas Rápidas** (`Probar conexión ARCA` / `SMTP` + badges de estado) movido arriba de `/ajustes`, badges verdes `Cargado`/`Cargada`, botón `Guardar configuración ARCA` directo en la sección 1, y soporte MIME `application/x-pem-file` / `application/pkcs8` en uploads de certificados (pendiente de subir a Hostinger).
+- [x] **Conexión real ARCA Homologación verificada en vivo** con empresa `ErgoPraxis`: firma TRA con OpenSSL, Ticket de Acceso `WSAA` cacheado en `arca_tokens`, `WSFEv1` `FEDummy` (`AppServer: OK · DbServer: OK`) y `FECompUltimoAutorizado` (`Factura C PV 0002: N° 0`).
 
 ---
 
@@ -51,9 +55,10 @@
 ### Inmediatos (Puesta en marcha real)
 - [ ] **Seguridad operativa:** Cambiar contraseña inicial de `klow2017@gmail.com` desde `/mi-clave` y rotar contraseñas de MySQL y FTP en Hostinger hPanel (actualizar `DB_PASS` en `/.env` si se cambia la de MySQL).
 - [ ] **Prueba real en ARCA Homologación:**
-  - Generar par `.key` + `.csr` con OpenSSL para la empresa de prueba.
-  - Autorizar certificado en ARCA **WSASS (Homologación)** para `wsfe` y `ws_sr_padron_a5`.
-  - Cargar `.crt`/`.key` en `/ajustes`, cambiar entorno a **Homologación ARCA** y probar **Probar conexión ARCA**, **Padrón A5** en Clientes y una emisión real de prueba.
+  - [x] Par `.key` + `.csr` generado con OpenSSL y certificado `.crt` emitido por ARCA WSASS (`Computadores Test`, vigente hasta 2028-12-10, coincidencia de par verificada) guardado localmente en `storage/certs/` (ignorado por Git).
+  - [x] Empresa de prueba `ErgoPraxis` creada y configurada con certificado de Homologación en `/ajustes`.
+  - [x] Autorización `wsfe` en WSASS y **Probar conexión ARCA** verificados en vivo (`AppServer: OK · DbServer: OK · Último Factura C PV 0002: N° 0`).
+  - [ ] Probar **Padrón A5** (`ws_sr_padron_a5`) en `/clientes` y emitir una **Factura C** real de prueba en Homologación (obtener CAE real + PDF con QR).
 - [ ] **Configurar y probar SMTP:** Cargar servidor SMTP (Hostinger o Gmail/Workspace) en `/ajustes` y validar con **Enviar correo de prueba SMTP**.
 - [ ] **Cargar empresas y planillas reales:**
   - Probar subida de la planilla real de **Oteo** (`CONTACTOS` + `DIA` / hoja mensual) en Modo Simulación/Homologación.

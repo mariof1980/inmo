@@ -236,7 +236,20 @@ final class ClientsController extends BaseController
             Logger::audit((int)$user['id'], 'client_padron_sync', "client_id={$id}", $cid);
             Security::flash('success', 'Datos actualizados desde Padrón A5 de ARCA (' . $info['condicion_iva'] . ').');
         } catch (\Throwable $e) {
-            Security::flash('danger', $e->getMessage());
+            Logger::error('ARCA queryPadronA5 error: ' . $e->getMessage(), [
+                'company_id' => $cid,
+                'client_id'  => $id,
+                'type'       => get_class($e),
+                'faultcode'  => $e instanceof \SoapFault ? (string)($e->faultcode ?? '') : '',
+            ]);
+            $msg = trim($e->getMessage());
+            if ($msg === '' && $e instanceof \SoapFault) {
+                $msg = trim((string)($e->faultstring ?? $e->faultcode ?? ''));
+            }
+            if ($msg === '') {
+                $msg = 'ARCA Padrón A5 devolvió un error sin detalle. Verificá que el servicio ws_sr_padron_a5 esté autorizado en ARCA WSASS y que el CUIT exista en el padrón.';
+            }
+            Security::flash('danger', 'Padrón ARCA: ' . $msg);
         }
 
         Security::redirect('/clientes');

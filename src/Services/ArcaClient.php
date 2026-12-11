@@ -311,7 +311,7 @@ final class ArcaClient
         }
 
         $ta = $this->getTa('ws_sr_padron_a5');
-        $client = $this->soapClient(self::ENDPOINTS[$mode]['padron']);
+        $client = $this->soapClient(self::ENDPOINTS[$mode]['padron'], SOAP_1_1);
         $resp = $client->getPersona_v2([
             'token'            => $ta['token'],
             'sign'             => $ta['sign'],
@@ -321,7 +321,12 @@ final class ArcaClient
 
         $persona = $resp->personaReturn->datosGenerales ?? null;
         if (!$persona) {
-            throw new RuntimeException('ARCA Padrón A5 no devolvió datos generales para el CUIT ' . $targetCuit . '.');
+            $errConst = $resp->personaReturn->errorConstancia->error ?? null;
+            if (is_array($errConst)) {
+                $errConst = implode(' | ', array_map('strval', $errConst));
+            }
+            $extra = $errConst ? ' (' . trim((string)$errConst) . ')' : '';
+            throw new RuntimeException('ARCA Padrón A5 no devolvió datos generales para el CUIT ' . $targetCuit . $extra . '.');
         }
 
         $razon = trim((string)($persona->razonSocial ?? ''));
@@ -484,7 +489,7 @@ final class ArcaClient
         return (int)($res->FECompUltimoAutorizadoResult->CbteNro ?? 0);
     }
 
-    private function soapClient(string $wsdl): SoapClient
+    private function soapClient(string $wsdl, int $soapVersion = SOAP_1_2): SoapClient
     {
         if (!class_exists(SoapClient::class)) {
             throw new RuntimeException('La extensión PHP SOAP no está habilitada en el servidor.');
@@ -497,7 +502,7 @@ final class ArcaClient
             ],
         ]);
         return new SoapClient($wsdl, [
-            'soap_version'       => SOAP_1_2,
+            'soap_version'       => $soapVersion,
             'exceptions'         => true,
             'trace'              => false,
             'connection_timeout' => 20,

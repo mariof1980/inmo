@@ -16,6 +16,8 @@ $roleBadge = match ((string)($user['role'] ?? '')) {
     'company_admin' => 'Admin Empresa',
     default         => 'Operador',
 };
+$cssVer = @filemtime(BASE_PATH . '/assets/app.css') ?: 1;
+$jsVer  = @filemtime(BASE_PATH . '/assets/app.js') ?: 1;
 ?>
 <!doctype html>
 <html lang="es" translate="no">
@@ -23,7 +25,7 @@ $roleBadge = match ((string)($user['role'] ?? '')) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= Security::e($pageTitle) ?> · Facturador ARCA</title>
-    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/app.css?v=<?= (int)$cssVer ?>">
 </head>
 <body>
 <div class="app-shell">
@@ -38,13 +40,16 @@ $roleBadge = match ((string)($user['role'] ?? '')) {
                 <?= Security::csrfField() ?>
                 <input type="hidden" name="return_to" value="/">
                 <label for="sw_company" style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px">Empresa activa:</label>
-                <select id="sw_company" name="company_id" class="input input-sm js-company-switcher" style="background:#1e293b;color:#fff;border-color:#334155">
-                    <?php foreach ($allCompanies as $co): ?>
-                        <option value="<?= (int)$co['id'] ?>" <?= ($company && (int)$company['id'] === (int)$co['id']) ? 'selected' : '' ?>>
-                            <?= Security::e((string)$co['emisor_razon_social']) ?><?= !(int)$co['is_active'] ? ' (Suspendida)' : '' ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <div style="display:flex;gap:6px;align-items:center">
+                    <select id="sw_company" name="company_id" class="input input-sm js-company-switcher" style="background:#1e293b;color:#fff;border-color:#334155;flex:1;min-width:0">
+                        <?php foreach ($allCompanies as $co): ?>
+                            <option value="<?= (int)$co['id'] ?>" <?= ($company && (int)$company['id'] === (int)$co['id']) ? 'selected' : '' ?>>
+                                <?= Security::e((string)$co['emisor_razon_social']) ?><?= !(int)$co['is_active'] ? ' (Suspendida)' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-ghost-dark" style="width:auto;padding:6px 9px;flex-shrink:0" title="Cambiar empresa">Ir</button>
+                </div>
             </form>
         <?php endif; ?>
 
@@ -97,6 +102,6 @@ $roleBadge = match ((string)($user['role'] ?? '')) {
         <?= $content ?>
     </main>
 </div>
-<script src="/assets/app.js"></script>
+<script src="/assets/app.js?v=<?= (int)$jsVer ?>"></script>
 </body>
 </html>

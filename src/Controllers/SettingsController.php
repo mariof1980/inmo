@@ -66,7 +66,7 @@ final class SettingsController extends BaseController
 
         try {
             if (!empty($_FILES['arca_cert']['name'])) {
-                Security::validateUpload($_FILES['arca_cert'], ['crt', 'pem', 'cer'], ['text/plain', 'application/x-x509-ca-cert', 'application/pkix-cert', 'application/octet-stream'], 256 * 1024);
+                Security::validateUpload($_FILES['arca_cert'], ['crt', 'pem', 'cer'], ['text/plain', 'application/x-x509-ca-cert', 'application/pkix-cert', 'application/x-pem-file', 'application/octet-stream'], 256 * 1024);
                 $fname = 'arca_cert_' . bin2hex(random_bytes(6)) . '.crt';
                 if (!move_uploaded_file((string)$_FILES['arca_cert']['tmp_name'], $certDir . '/' . $fname)) {
                     throw new \RuntimeException('No se pudo guardar el certificado .crt.');
@@ -79,7 +79,7 @@ final class SettingsController extends BaseController
             }
 
             if (!empty($_FILES['arca_key']['name'])) {
-                Security::validateUpload($_FILES['arca_key'], ['key', 'pem'], ['text/plain', 'application/octet-stream', 'application/x-pem-file'], 256 * 1024);
+                Security::validateUpload($_FILES['arca_key'], ['key', 'pem'], ['text/plain', 'application/octet-stream', 'application/x-pem-file', 'application/pkcs8'], 256 * 1024);
                 $fname = 'arca_key_' . bin2hex(random_bytes(6)) . '.key';
                 if (!move_uploaded_file((string)$_FILES['arca_key']['tmp_name'], $certDir . '/' . $fname)) {
                     throw new \RuntimeException('No se pudo guardar la clave privada .key.');

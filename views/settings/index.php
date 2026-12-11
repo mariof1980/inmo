@@ -1,4 +1,30 @@
-<?php use App\Core\Security; ?>
+<?php
+use App\Core\Security;
+$hasCert = !empty($settings['arca_cert_path']);
+$hasKey  = !empty($settings['arca_key_path']);
+$hasSmtp = !empty($settings['smtp_host']);
+?>
+<div class="card">
+    <h3>Estado y Pruebas Rápidas</h3>
+    <div class="toolbar" style="margin-bottom:0;justify-content:space-between">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <span>Certificado (.crt): <?= $hasCert ? '<span class="badge badge-ok">Cargado</span>' : '<span class="badge badge-muted">Falta</span>' ?></span>
+            <span>Clave privada (.key): <?= $hasKey ? '<span class="badge badge-ok">Cargada</span>' : '<span class="badge badge-muted">Falta</span>' ?></span>
+            <span>SMTP: <?= $hasSmtp ? '<span class="badge badge-ok">Configurado</span>' : '<span class="badge badge-muted">Falta</span>' ?></span>
+        </div>
+        <div class="toolbar" style="margin-bottom:0">
+            <form method="post" action="/ajustes/probar-arca">
+                <?= Security::csrfField() ?>
+                <button type="submit" class="btn btn-primary">Probar conexión ARCA</button>
+            </form>
+            <form method="post" action="/ajustes/probar-smtp">
+                <?= Security::csrfField() ?>
+                <button type="submit" class="btn">Enviar correo de prueba SMTP</button>
+            </form>
+        </div>
+    </div>
+</div>
+
 <form method="post" action="/ajustes/guardar" enctype="multipart/form-data">
     <?= Security::csrfField() ?>
 
@@ -53,18 +79,31 @@
                 </select>
             </div>
             <div class="form-group">
-                <label for="s_cert">Certificado ARCA (.crt / .pem) <?= !empty($settings['arca_cert_path']) ? '— Cargado' : '' ?></label>
+                <label for="s_cert">
+                    Certificado ARCA (.crt / .pem)
+                    <?= $hasCert ? '<span class="badge badge-ok">Cargado</span>' : '<span class="badge badge-muted">Falta</span>' ?>
+                </label>
                 <input id="s_cert" class="input" type="file" name="arca_cert" accept=".crt,.pem,.cer">
+                <?php if ($hasCert): ?>
+                    <small class="muted">Ya hay un certificado guardado. Dejá vacío si no querés reemplazarlo.</small>
+                <?php endif; ?>
             </div>
             <div class="form-group">
-                <label for="s_key">Clave Privada (.key) <?= !empty($settings['arca_key_path']) ? '— Cargada' : '' ?></label>
+                <label for="s_key">
+                    Clave Privada (.key)
+                    <?= $hasKey ? '<span class="badge badge-ok">Cargada</span>' : '<span class="badge badge-muted">Falta</span>' ?>
+                </label>
                 <input id="s_key" class="input" type="file" name="arca_key" accept=".key,.pem">
+                <?php if ($hasKey): ?>
+                    <small class="muted">Ya hay una clave privada guardada. Dejá vacío si no querés reemplazarla.</small>
+                <?php endif; ?>
             </div>
             <div class="form-group">
                 <label for="s_kpass">Passphrase clave privada (opcional, cifrada AES-256)</label>
                 <input id="s_kpass" class="input" type="password" name="arca_key_pass" placeholder="Dejar vacío para mantener actual">
             </div>
         </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:8px">Guardar configuración ARCA</button>
     </div>
 
     <div class="card">
@@ -91,7 +130,10 @@
                 <input id="s_suser" class="input" type="text" name="smtp_user" value="<?= Security::e((string)($settings['smtp_user'] ?? '')) ?>">
             </div>
             <div class="form-group">
-                <label for="s_spass">Contraseña SMTP (cifrada AES-256) <?= !empty($settings['smtp_pass_enc']) ? '— Guardada' : '' ?></label>
+                <label for="s_spass">
+                    Contraseña SMTP (cifrada AES-256)
+                    <?= !empty($settings['smtp_pass_enc']) ? '<span class="badge badge-ok">Guardada</span>' : '' ?>
+                </label>
                 <input id="s_spass" class="input" type="password" name="smtp_pass" placeholder="Dejar vacío para mantener actual">
             </div>
             <div class="form-group">
@@ -100,7 +142,7 @@
             </div>
             <div class="form-group">
                 <label for="s_sname">Nombre remitente</label>
-                <input id="s_sname" class="input" type="text" name="smtp_from_name" value="<?= Security::e((string)($settings['smtp_from_name'] ?? 'Facturación Oteo')) ?>">
+                <input id="s_sname" class="input" type="text" name="smtp_from_name" value="<?= Security::e((string)($settings['smtp_from_name'] ?? 'Facturación')) ?>">
             </div>
             <div class="form-group" style="grid-column:span 2">
                 <label for="s_subj">Asunto del correo (variables: {tipo}, {numero}, {emisor}, {cliente}, {total}, {cae}, {cae_vto})</label>
@@ -116,41 +158,25 @@
     </div>
 </form>
 
-<div class="grid-2">
-    <div class="card">
-        <h3>Probar conexiones</h3>
-        <div class="toolbar" style="margin-bottom:0">
-            <form method="post" action="/ajustes/probar-arca">
-                <?= Security::csrfField() ?>
-                <button type="submit" class="btn">Probar conexión ARCA</button>
-            </form>
-            <form method="post" action="/ajustes/probar-smtp">
-                <?= Security::csrfField() ?>
-                <button type="submit" class="btn">Enviar correo de prueba SMTP</button>
-            </form>
-        </div>
-    </div>
-
-    <div class="card">
-        <h3>Cambiar mi contraseña</h3>
-        <form method="post" action="/ajustes/cambiar-clave">
-            <?= Security::csrfField() ?>
-            <input type="hidden" name="return_to" value="/ajustes">
+<div class="card">
+    <h3>3. Cambiar mi contraseña</h3>
+    <form method="post" action="/ajustes/cambiar-clave">
+        <?= Security::csrfField() ?>
+        <input type="hidden" name="return_to" value="/ajustes">
+        <div class="grid-3">
             <div class="form-group">
                 <label for="pw_cur">Contraseña actual</label>
                 <input id="pw_cur" class="input" type="password" name="current_password" required>
             </div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label for="pw_new">Nueva contraseña (mín. 10 caracteres)</label>
-                    <input id="pw_new" class="input" type="password" name="new_password" minlength="10" required>
-                </div>
-                <div class="form-group">
-                    <label for="pw_cfm">Confirmar nueva contraseña</label>
-                    <input id="pw_cfm" class="input" type="password" name="confirm_password" minlength="10" required>
-                </div>
+            <div class="form-group">
+                <label for="pw_new">Nueva contraseña (mín. 10 caracteres)</label>
+                <input id="pw_new" class="input" type="password" name="new_password" minlength="10" required>
             </div>
-            <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
-        </form>
-    </div>
+            <div class="form-group">
+                <label for="pw_cfm">Confirmar nueva contraseña</label>
+                <input id="pw_cfm" class="input" type="password" name="confirm_password" minlength="10" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+    </form>
 </div>
